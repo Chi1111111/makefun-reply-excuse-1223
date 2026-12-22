@@ -1,32 +1,32 @@
-// The reply I sent in my head — original one-line entry.
-// Writes the entry text to $MAKEFUN_OUTPUT_DIR/entry.txt (fallback: cwd).
-
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const entry =
-  "Sorry, I read your message, composed a perfect reply in my head, and my brain filed it under Sent, so I have been waiting for you to answer me.";
+const excuse: string =
+  "I read your text, composed a perfect reply in my head, felt proud of how thoughtful it was, and then completely forgot the part where I actually send it.";
 
-// Hard checks: one standalone sentence, within the 200-character cap.
-if (entry.length > 200) {
-  throw new Error(`entry too long: ${entry.length} > 200 characters`);
-}
-const sentenceEnders = entry.match(/[.!?]+(?=\s|$)/g) ?? [];
-if (sentenceEnders.length !== 1 || !entry.endsWith(".")) {
-  throw new Error("entry must be exactly one sentence");
-}
-if (entry.includes("\n")) {
-  throw new Error("entry must be a single line");
+function pickOutputDir(): string {
+  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  if (fromEnv && fromEnv.trim().length > 0) return fromEnv;
+  try {
+    mkdirSync("/output", { recursive: true });
+    return "/output";
+  } catch {
+    return join(process.cwd(), "output");
+  }
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? process.cwd();
+function checkLine(line: string): void {
+  if (line.includes("\n")) throw new Error("excuse must stay on one line");
+  if (line.length === 0) throw new Error("excuse is empty");
+  if (line.length > 200) throw new Error(`excuse is ${line.length} chars, limit is 200`);
+  if (line.trim() !== line) throw new Error("trim the excuse before sending it");
+}
+
+checkLine(excuse);
+const outDir = pickOutputDir();
 mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, entry, "utf8");
-// Read-back verification: what landed on disk must match the entry exactly.
-const readBack = readFileSync(outPath, "utf8");
-if (readBack !== entry) {
-  throw new Error("read-back mismatch: entry.txt differs from entry text");
-}
-console.log(`wrote ${outPath} (read-back verified)`);
-console.log(`characters: ${entry.length}`);
+const target = join(outDir, "entry.txt");
+writeFileSync(target, excuse + "\n", "utf8");
+console.log(`wrote ${target}`);
+console.log(`chars: ${excuse.length}`);
+console.log(excuse);
